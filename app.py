@@ -1,16 +1,48 @@
-from flask import Flask, jsonify
+from datetime import date
+
+from flask import Flask, jsonify, render_template, request
+
+from saju import calculate_saju, calculate_zodiac
 
 app = Flask(__name__)
-
-
-@app.route("/")
-def index():
-    return "<h1>FocusFlow test app is running.</h1>"
 
 
 @app.route("/health")
 def health():
     return jsonify(status="ok")
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    result = None
+    if request.method == "POST":
+        birth_date_str = request.form.get("birth_date", "")
+        birth_hour_str = request.form.get("birth_hour", "")
+        try:
+            birth_date = date.fromisoformat(birth_date_str)
+        except ValueError:
+            return render_template("index.html", result=None, error="생년월일을 올바르게 입력해주세요.")
+
+        birth_hour = None
+        if birth_hour_str != "":
+            try:
+                birth_hour = int(birth_hour_str)
+                if not (0 <= birth_hour <= 23):
+                    birth_hour = None
+            except ValueError:
+                birth_hour = None
+
+        saju = calculate_saju(birth_date, birth_hour)
+        zodiac_name, zodiac_blurb = calculate_zodiac(birth_date)
+
+        result = {
+            "saju": saju,
+            "zodiac_name": zodiac_name,
+            "zodiac_blurb": zodiac_blurb,
+            "birth_date": birth_date.isoformat(),
+        }
+
+    return render_template("index.html", result=result, error=None)
 
 
 if __name__ == "__main__":

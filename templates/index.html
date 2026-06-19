@@ -4,16 +4,22 @@
   <meta charset="utf-8">
   <title>사주 + 별자리 운세</title>
   <style>
-    body { font-family: -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
+    body { font-family: -apple-system, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; color: #222; line-height: 1.6; }
     h1 { font-size: 1.6rem; }
     form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
     label { font-weight: 600; }
-    input, select, button { padding: 8px; font-size: 1rem; }
-    button { background: #5b3fd6; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    .time-row { display: flex; gap: 12px; }
+    .time-row > div { flex: 1; }
+    input, select, button { padding: 8px; font-size: 1rem; width: 100%; box-sizing: border-box; }
+    button { background: #5b3fd6; color: white; border: none; border-radius: 6px; cursor: pointer; padding: 10px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; }
     th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
     .error { color: #c0392b; }
-    .card { background: #f7f5ff; border-radius: 8px; padding: 16px; margin-top: 12px; }
+    .card { background: #f7f5ff; border-radius: 8px; padding: 16px; margin-top: 16px; }
+    .pillar-block { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #e3ddf7; }
+    .pillar-block:last-child { border-bottom: none; }
+    .pillar-title { font-weight: 700; color: #5b3fd6; }
+    .small { color: #555; font-size: 0.92rem; }
   </style>
 </head>
 <body>
@@ -22,8 +28,15 @@
     <label for="birth_date">생년월일 (양력)</label>
     <input type="date" id="birth_date" name="birth_date" required>
 
-    <label for="birth_hour">태어난 시각 (선택, 모르면 비워두세요)</label>
-    <input type="number" id="birth_hour" name="birth_hour" min="0" max="23" placeholder="0-23시">
+    <label>태어난 시각 (선택, 모르면 비워두세요)</label>
+    <div class="time-row">
+      <div>
+        <input type="number" id="birth_hour" name="birth_hour" min="0" max="23" placeholder="시 (0-23)">
+      </div>
+      <div>
+        <input type="number" id="birth_minute" name="birth_minute" min="0" max="59" placeholder="분 (0-59)">
+      </div>
+    </div>
 
     <button type="submit">결과 보기</button>
   </form>
@@ -34,7 +47,7 @@
 
   {% if result %}
     <div class="card">
-      <h2>{{ result.birth_date }} 생 사주팔자</h2>
+      <h2>{{ result.birth_date }}{% if result.birth_time_text %} {{ result.birth_time_text }}{% endif %} 생 사주팔자</h2>
       <table>
         <tr>
           <th>연주</th>
@@ -52,12 +65,23 @@
         </tr>
       </table>
 
+      <h3>기둥별 풀이</h3>
+      {% set pillar_names = {"year": "연주 (조상/유년기)", "month": "월주 (사회생활/청년기)", "day": "일주 (나의 본질)", "hour": "시주 (말년/숨겨진 기질)"} %}
+      {% for key, reading in result.saju.pillar_readings.items() %}
+        <div class="pillar-block">
+          <div class="pillar-title">{{ pillar_names[key] }}</div>
+          <div>{{ reading.stem_text }}</div>
+          <div>{{ reading.branch_text }}</div>
+        </div>
+      {% endfor %}
+
       <h3>오행 분포</h3>
       <p>
         {% for el, count in result.saju.elements.items() %}
           {{ el }}: {{ count }}&nbsp;&nbsp;
         {% endfor %}
       </p>
+      <p class="small">{{ result.saju.element_summary }}</p>
     </div>
 
     <div class="card">
